@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" type="text/css" href="{% static 'css/admin/base.css'  %}" />
+{% endblock %}
+
+{% block sidebar %}
+    {{block.super}}
+    <div>
+        <a href="https://www.talma.com.ec/">Nuestro sitio</a>
+    </div>
+{% endblock %}

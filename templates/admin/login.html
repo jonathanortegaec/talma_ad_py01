@@ -1,0 +1,10 @@
+{% extends "admin/login.html" %}
+{% load static %}
+{% block content_title %}
+    {{block.super}}
+    Iniciar Sesión
+{% endblock %}
+{% block header %}
+    {{block.super}}
+    <img src="{% static 'img/logos/color.png' %}">
+{% endblock %}

@@ -27,7 +27,7 @@ urlpatterns = [
     path("", include('empleados.urls'))
 ]
 
-
+admin.site.site_header = 'ASIGNACIÓN DIARIA'
 # Nuevo
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL,
