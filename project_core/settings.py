@@ -31,7 +31,8 @@ INSTALLED_APPS = [
     'TipoRecurso',
     'Configuracion',
     'Aerolinea',
-    'ReglasNegocio'
+    'ReglasNegocio',
+    'Turnos'
 ]
 
 MIDDLEWARE = [

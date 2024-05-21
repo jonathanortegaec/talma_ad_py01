@@ -1,0 +1,45 @@
+from django.shortcuts import render
+import pandas as pd
+from django.http import HttpResponse, JsonResponse
+import json
+import logging
+from . models import Turnos  # Importando el modelo de Empleado
+
+
+def turnos_view_form_carga_masiva(request):
+    return render(request, 'turnos/form_carga_masiva.html')
+
+def turnos_cargar_archivo(request):
+    try:
+        if request.method == 'POST':
+            archivo_xlsx = request.FILES['import']
+            if archivo_xlsx.name.endswith('.csv'):
+                df = pd.read_csv(archivo_xlsx, header=0,delimiter=';')
+
+                for _, row in df.iterrows():
+                    											
+                    Id_turno = row['Id_turno']
+                    Cedula = row['Cedula']
+                    Inicio = row['Inicio']
+                    Fin = row['Fin']
+                    Cargo = row['Cargo']
+
+                    empleado, creado = Turnos.objects.update_or_create(
+                        id_turno=Id_turno,
+                        defaults={
+                            'cedula': Cedula,
+                            'inicio': Inicio,
+                            'fin': Fin,
+                            'cargo': Cargo
+                        }
+                    )
+
+                return JsonResponse({'status_server': 'success', 'message': 'Los datos se importaron correctamente.'})
+            else:
+                return JsonResponse({'status_server': 'error', 'message': 'El archivo debe ser un archivo de Excel válido.'})
+        else:
+            return JsonResponse({'status_server': 'error', 'message': 'Método HTTP no válido.'})
+
+    except Exception as e:
+        logging.error("Error al cargar el archivo de turnos: %s", str(e))
+        return JsonResponse({'status_server': 'error', 'message': f'Error al cargar el archivo de turnos: {str(e)}'})

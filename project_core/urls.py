@@ -23,8 +23,9 @@ from django.conf.urls.static import static  # Nuevo
 
 
 urlpatterns = [
+    path("", include('empleados.urls')),
+    path("admin/turnos", include('Turnos.urls')),
     path('admin/', admin.site.urls),
-    path("", include('empleados.urls'))
 ]
 
 admin.site.site_header = 'ASIGNACIÓN DIARIA'

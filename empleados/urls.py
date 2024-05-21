@@ -20,8 +20,7 @@ urlpatterns = [
 
     path('descargar-informe-empleados',
          views.informe_empleado, name="informe_empleado"),
+    path('subir-data-xlsx', views.cargar_archivo, name="cargar_archivo"),
     path('formulario-para-la-carga-masiva-de-empleados',
          views.view_form_carga_masiva, name="view_form_carga_masiva"),
-    path('subir-data-xlsx', views.cargar_archivo, name="cargar_archivo"),
-
 ]

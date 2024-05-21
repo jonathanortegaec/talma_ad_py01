@@ -180,32 +180,26 @@ def eliminar_empleado(request):
 def cargar_archivo(request):
     try:
         if request.method == 'POST':
-            archivo_xlsx = request.FILES['archivo_xlsx']
-            if archivo_xlsx.name.endswith('.xlsx'):
-                df = pd.read_excel(archivo_xlsx, header=0)
+            archivo_xlsx = request.FILES['import']
+            if archivo_xlsx.name.endswith('.csv'):
+                df = pd.read_csv(archivo_xlsx, header=0,delimiter=';')
 
                 for _, row in df.iterrows():
-                    nombre_empleado = row['Nombre']
-                    apellido_empleado = row['Apellido']
-                    edad_empleado = row['Edad']
-                    email_empleado = row['Email']
-                    genero_empleado = row['Sexo']
-                    salario_empleado = row['Salario']
+                    											
+                    Aerolinea = row['Aerolinea']
+                    Matricula = row['Matricula']
+                    Vuelo_llegada = row['Vuelo_llegada']
+                    Vuelo_salida = row['Vuelo_salida']
+                    ETA = row['ETA']
+                    ETD = row['ETD']
+                    Aeronave = row['Aeronave']
+                    Origen = row['Origen']
+                    Destino = row['Destino']
+                    Estacion = row['Estacion']
+                    Pit = row['Pit']
+                    Servicios = row['Servicios']
 
-                    empleado, creado = Empleado.objects.update_or_create(
-                        email_empleado=email_empleado,
-                        defaults={
-                            'nombre_empleado': nombre_empleado,
-                            'apellido_empleado': apellido_empleado,
-                            'edad_empleado': edad_empleado,
-                            'email_empleado': email_empleado,
-                            'genero_empleado': genero_empleado,
-                            'salario_empleado': salario_empleado,
-                            'foto_empleado': '',
-                        }
-                    )
-
-                return JsonResponse({'status_server': 'success', 'message': 'Los datos se importaron correctamente.'})
+                return JsonResponse({'status_server': 'success', 'message': 'Los datos se importaron correctamente.',"Aerolinea": Aerolinea})
             else:
                 return JsonResponse({'status_server': 'error', 'message': 'El archivo debe ser un archivo de Excel válido.'})
         else:

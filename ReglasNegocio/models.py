@@ -11,11 +11,11 @@ estados = [
 # Create your models here.
 class ReglasNegocio(AuditModelMixin,models.Model):
     id = models.AutoField(primary_key=True)
-    id_aerolinea = models.ForeignKey(Aerolinea, on_delete=models.CASCADE)
+    id_aerolinea = models.ForeignKey(Aerolinea, on_delete=models.CASCADE,verbose_name="Aerolínea",)
     origen = models.CharField(max_length=200,null=False,blank=False)
     destino = models.CharField(max_length=200,null=False,blank=False)
     estacion = models.CharField(max_length=200,null=False,blank=False)
-    id_tipo_servicio = models.ForeignKey(TipoServicio, on_delete=models.CASCADE)
+    id_tipo_servicio = models.ForeignKey(TipoServicio, on_delete=models.CASCADE,verbose_name="Tipo de servicio")
     tiempo_antes = models.SmallIntegerField()
     tiempo_despues = models.SmallIntegerField()
     recursos = models.ManyToManyField(TipoRecurso)
