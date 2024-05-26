@@ -18,7 +18,15 @@ class ReglasNegocio(AuditModelMixin,models.Model):
     id_tipo_servicio = models.ForeignKey(TipoServicio, on_delete=models.CASCADE,verbose_name="Tipo de servicio")
     tiempo_antes = models.SmallIntegerField()
     tiempo_despues = models.SmallIntegerField()
-    recursos = models.ManyToManyField(TipoRecurso)
+    recursos = models.ManyToManyField(TipoRecurso, through='ReglasRecursos',blank=False)
     estado = models.CharField(max_length=1,null=False,blank=False,choices=estados, default=estados[0][0])
     class Meta(AuditModelMixin.Meta):
         pass
+
+class ReglasRecursos(models.Model):
+    reglasnegocio_id = models.ForeignKey(ReglasNegocio, on_delete=models.CASCADE)
+    tiporecurso_id = models.ForeignKey(TipoRecurso, on_delete=models.CASCADE)
+    cantidad = models.SmallIntegerField(default=1)
+    class Meta:
+        verbose_name = 'Recurso'
+        verbose_name_plural = 'Recursos'

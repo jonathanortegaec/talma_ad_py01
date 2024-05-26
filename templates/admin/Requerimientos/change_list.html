@@ -1,0 +1,10 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block object-tools-items %}
+    {{block.super}}
+    <li>
+        <a href="{% url 'requerimientos_view_form_carga_masiva' %}">Carga Masiva</a>
+        <a href="{% url 'requerimientos_view_form_asignacion_diaria' %}">Asignación Diaria</a>
+    </li>
+{% endblock %}

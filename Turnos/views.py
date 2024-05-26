@@ -23,6 +23,7 @@ def turnos_cargar_archivo(request):
                     Inicio = row['Inicio']
                     Fin = row['Fin']
                     Cargo = row['Cargo']
+                    Codigo = row['Codigo']
 
                     empleado, creado = Turnos.objects.update_or_create(
                         id_turno=Id_turno,
@@ -30,7 +31,8 @@ def turnos_cargar_archivo(request):
                             'cedula': Cedula,
                             'inicio': Inicio,
                             'fin': Fin,
-                            'cargo': Cargo
+                            'cargo': Cargo,
+                            'codigo': Codigo
                         }
                     )
 

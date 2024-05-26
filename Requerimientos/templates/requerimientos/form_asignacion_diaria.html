@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+<!---->
+{% block title %}Asignación Diaria{% endblock %}
+<!---->
+{% load static %} {% block customCSS %}
+<link rel="stylesheet" href="{% static 'css/custom_file.css' %}" />
+<link rel="stylesheet" href="{% static 'css/loading.css' %}" />
+{% endblock %}
+<!---->
+
+{%block content %}
+<div class="contentLoading" style="display: none">
+  <div class="loading-overlay">
+    <span class="loader"></span>
+    <aside>Cargando, por favor espere ...</aside>
+  </div>
+</div>
+
+<div class="row justify-content-center">
+  <span id="respuesta"></span>
+
+  <div class="col-md-12 mb-2">
+    <h1 class="text-center text-uppercase">
+      <a style="float: left" href="">
+        <span><i class="bi bi-arrow-left-circle"></i></span>
+      </a>
+
+      ASIGNACIÓN DIARIA
+      <a
+        style="color: #14ad47; float: right; padding: 0px 10px 0px 0px"
+        href="{% url 'requerimientos_view_form_asignacion_diaria' %}">
+        <i class="bi bi-person-fill-up"></i>
+      </a>
+      <hr />
+    </h1>
+  </div>
+</div>
+
+<div class="row justify-content-md-center">
+  <form
+    name="formAD"
+    id="formAD"
+    method="post"
+    >
+    {% csrf_token %}
+
+    <div class="col-md-12" style="display: flex; justify-content: center">
+      <label class="input">
+      </label>
+    </div>
+
+    <div class="d-grid gap-2 col-6 mx-auto mt-5">
+      <button class="btn btn-primary verde" type="submit">
+        Generar
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+      </button>
+    </div>
+  </form>
+</div>
+
+{% endblock %}
+<!---->
+{% block customJS %}
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<script src="{% static 'js/custom_file.js' %}"></script>
+<script src="{% static 'js/requerimientos_process_asignacion_diaria.js' %}"></script>
+{% endblock %}
