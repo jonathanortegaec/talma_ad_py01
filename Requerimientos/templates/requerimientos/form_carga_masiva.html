@@ -1,14 +1,15 @@
-{% extends 'base.html' %}
+{% extends 'baseCustom.html' %}
 <!---->
 {% block title %}Carga masiva de Requerimientos de Servicio{% endblock %}
 <!---->
-{% load static %} {% block customCSS %}
+{% load static %} 
+{% block customCSS %}
 <link rel="stylesheet" href="{% static 'css/custom_file.css' %}" />
 <link rel="stylesheet" href="{% static 'css/loading.css' %}" />
 {% endblock %}
 <!---->
 
-{%block content %}
+{%block contentCustom %}
 <div class="contentLoading" style="display: none">
   <div class="loading-overlay">
     <span class="loader"></span>
@@ -21,7 +22,7 @@
 
   <div class="col-md-12 mb-2">
     <h1 class="text-center text-uppercase">
-      <a style="float: left" href="{% url 'inicio' %}">
+      <a style="float: left" href="../Requerimientos/requerimientos/">
         <span><i class="bi bi-arrow-left-circle"></i></span>
       </a>
 

@@ -1,22 +1,7 @@
+{% extends "admin/base_site.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>
-      {% block title %}TALMA{% endblock %}
-    </title>
-    <link rel="icon" type="image/png" href="{% static 'imgs/favicon.png'%}" />
-
-    <!--fonts-->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;1,400;1,500&display=swap"
-      rel="stylesheet" />
-
-    <!--fontawesome-->
+{% block extrastyle %}
+    {{ block.super }}
     <link
       rel="stylesheet"
       href="https://use.fontawesome.com/releases/v6.3.0/css/all.css" />
@@ -27,17 +12,17 @@
 
     <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}" />
     <link rel="stylesheet" href="{% static 'css/home.css' %}" />
-
-    {% block customCSS %} {% endblock %}
-  </head>
-  <body>
+{% endblock %}
+{% block customCSS %} {% endblock %}
+{% block object-tools %}
+    {{block.super}}
     <div
       class="dashboard container mt-5"
       style="width: 95% !important; padding: 50px 0px; background: #fff">
       {% include 'mensajes.html' %}
       <!---->
 
-      {% block content %} {% endblock %}
+      {% block contentCustom %} {% endblock %}
     </div>
 
     <script
@@ -50,5 +35,4 @@
       crossorigin="anonymous"></script>
     <script rc="{% static 'js/home.js' %}"></script>
     {% block customJS %} {% endblock %}
-  </body>
-</html>
+{% endblock %}

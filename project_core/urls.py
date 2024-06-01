@@ -27,6 +27,8 @@ urlpatterns = [
     path("admin/turnos", include('Turnos.urls')),
     path("admin/requerimientos", include('Requerimientos.urls')),
     path('admin/', admin.site.urls),
+    path("__debug__/", include("debug_toolbar.urls")),
+
 ]
 
 admin.site.site_header = 'ASIGNACIÓN DIARIA'

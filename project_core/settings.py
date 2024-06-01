@@ -10,7 +10,36 @@ SECRET_KEY = 'django-insecure-h!+zvugc8ec44eq!ne2dwa^s0^$d5jb3qj$ptxf)763uvlibq6
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
-
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'filters': {
+        'require_debug_false': {
+            '()': 'django.utils.log.RequireDebugFalse'
+        }
+    },
+    'handlers': {
+        'mail_admins': {
+            'level': 'ERROR',
+            'filters': ['require_debug_false'],
+            'class': 'django.utils.log.AdminEmailHandler'
+        }
+    },
+    'loggers': {
+        'django.request': {
+            'handlers': ['mail_admins'],
+            'level': 'ERROR',
+            'propagate': True,
+        },
+    },
+    'applogfile': {
+        'level':'DEBUG',
+        'class':'logging.handlers.RotatingFileHandler',
+        'filename': os.path.join('AD.log'),
+        'maxBytes': 1024*1024*15, # 15MB
+        'backupCount': 10,
+    },
+}
 ALLOWED_HOSTS = []
 
 
@@ -33,7 +62,7 @@ INSTALLED_APPS = [
     'Aerolinea',
     'ReglasNegocio',
     'Turnos',
-    'Requerimientos'
+    'Requerimientos',
 ]
 
 MIDDLEWARE = [
@@ -106,10 +135,10 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'es-CO'
 TIME_ZONE = 'America/Bogota'
+USE_TZ = True
 
 USE_I18N = True
 
-USE_TZ = True
 
 
 # Static files (CSS, JavaScript, Images)
@@ -128,3 +157,6 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_URL = '/media/'
 # Es la ruta absoluta del sistema donde se almacenará el archivo.
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+INTERNAL_IPS = [
+    "127.0.0.1",
+]

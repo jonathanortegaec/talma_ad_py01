@@ -1,14 +1,14 @@
-{% extends 'base.html' %}
-<!---->
+{% extends 'baseCustom.html' %}
+{% load static %}
 {% block title %}Asignación Diaria{% endblock %}
 <!---->
-{% load static %} {% block customCSS %}
+{% block customCSS %}
 <link rel="stylesheet" href="{% static 'css/custom_file.css' %}" />
 <link rel="stylesheet" href="{% static 'css/loading.css' %}" />
 {% endblock %}
 <!---->
 
-{%block content %}
+{%block contentCustom %}
 <div class="contentLoading" style="display: none">
   <div class="loading-overlay">
     <span class="loader"></span>
@@ -21,7 +21,7 @@
 
   <div class="col-md-12 mb-2">
     <h1 class="text-center text-uppercase">
-      <a style="float: left" href="">
+      <a style="float: left" href="../Requerimientos/requerimientos/">
         <span><i class="bi bi-arrow-left-circle"></i></span>
       </a>
 
@@ -50,7 +50,7 @@
     </div>
 
     <div class="d-grid gap-2 col-6 mx-auto mt-5">
-      <button class="btn btn-primary verde" type="submit">
+      <button class="bendblocktn btn-primary verde" type="submit">
         Generar
         <i class="bi bi-file-earmark-spreadsheet"></i>
       </button>
