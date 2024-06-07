@@ -11,8 +11,8 @@ from Turnos.models import Turnos
 from .models import ReglasNegocio
 from datetime import datetime
 import dateutil.parser
-import numpy
-import pytz
+import numpy as np
+import xpress as xp
 from django.utils import timezone
 
 def requerimientos_view_form_carga_masiva(request):
@@ -70,22 +70,24 @@ def requerimientos_asignacion_diaria(request):
     #D = [[[0] * len(recursos)] * len(reqshoy)]
     D = []
     S = [ [ 0 for i in range(totalreqshoy) ] for j in range(totalreqshoy) ]
-    H = {}
+    H = []
+    VP = []
     i=0
     k=0
-    cane = ""
+    turnos = Turnos.objects.all()
+    date_format = "%d/%m/%Y %H:%M"
+    now = timezone.now()
+
     for requerimiento in reqshoy:
         if requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             #D = numpy.vstack([D, [[0] * len(recursos)]])
             rn = ReglasNegocio.objects.get(origen=requerimiento.origen,destino=requerimiento.destino,id_aerolinea_id=requerimiento.id_aerolinea)
             D.append([0]* len(recursos))
-            for j,recurso in enumerate(recursos):    
-                for servicio in requerimiento.servicios.all():
-                    cane+="servicio"+str(servicio.id)
-                    if rn.reglasrecursos_set.filter(tiporecurso_id=recurso.id).exists():
-                        D[i][j]=rn.reglasrecursos_set.get(tiporecurso_id=recurso.id).cantidad
+            VP.append([0]* len(turnos))
+            for j,recurso in enumerate(recursos):
+                if rn.reglasrecursos_set.filter(tiporecurso_id=recurso.id).exists():
+                    D[i][j]=rn.reglasrecursos_set.get(tiporecurso_id=recurso.id).cantidad
             k=0
-            id = requerimiento.id
             for requerimientoB in reqshoy:
                 if requerimientoB.eta.year == year and requerimientoB.eta.month == month and requerimientoB.eta.day == day:
                     idB = requerimientoB.id
@@ -95,32 +97,101 @@ def requerimientos_asignacion_diaria(request):
                             and (requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)) >= (requerimientoB.eta - pd.Timedelta(minutes=rnB.tiempo_antes))):
                             S[i][k] = 1
                     k=k+1
+            #ahora VP
+            minimo = requerimiento.eta - pd.Timedelta(minutes=rn.tiempo_antes)
+            maximo = requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)
+            j=0
+            for turno in turnos:
+                inicio_object = datetime.strptime(turno.inicio, date_format)
+                inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
+                fin_object = datetime.strptime(turno.fin, date_format)
+                fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
+                if minimo >= inicio_object and maximo <= fin_object:
+                    VP[i][j] = 1
+                j=j+1
             i=i+1
-    
     #ahora H
-    turnos = Turnos.objects.all()
-    date_format = "%d/%m/%Y %H:%M"
     j=0
     for turno in turnos:
         inicio_object = datetime.strptime(turno.inicio, date_format)
         inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
         fin_object = datetime.strptime(turno.fin, date_format)
         fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
-
-        now = timezone.now()
         start_of_day = now.astimezone(inicio_object.tzinfo).replace(hour=0, minute=0, second=0, microsecond=0)
         end_of_day = now.astimezone(inicio_object.tzinfo).replace(hour=23, minute=59, second=59, microsecond=999999)
-
         # Verificar si la fecha está dentro del día actual
         if start_of_day <= inicio_object <= end_of_day:
             at= [0]*len(recursos)
             for i,recurso in enumerate(recursos):
                 if recurso.codigo==turno.codigo :
                     at[i]=1
-            H[j] = at
+            H.append(at)
             j=j+1
+
+    S = np.array(S)
+    H = np.array(H)
+    D = np.array(D)
+    VP = np.array(VP)
+    v = S.shape[0]
+    p = H.shape[0]
+    c = D.shape[1]
+
+    F = np.array([xp.var(vartype=xp.integer, name = 'F_v'+str(i)+'c'+str(j)) 
+                for i in range(v) for j in range(c)]).reshape((v,c))
+    cost = np.arange(c) + 1
+    cost = cost.reshape((1,len(cost))).repeat(v,axis=0).reshape((v,c))
+
+    X = [xp.var(vartype=xp.binary, name = 'X_v'+str(i)+'p'+str(j)+'c'+str(k))
+                if H[j,k] != 0 else 0
+                for k in range(c) for i in range(v) for j in range(p)]
+    varList = [i for i in X if isinstance(i, xp.var)]
+    X = np.array(X).reshape((c,v,p)).transpose(1,2,0)
+    A = np.matmul(X.sum(axis=2),H)
+
+    m = xp.problem(name = 'Asignacion_Diaria')
+    m.addVariable(varList,F)
+
+    #totalCost = xp.Sum(F[i,j] * cost[i,j] for i in range(v) for j in range(c))
+    totalCost = xp.Sum(F*cost)
+    m.setObjective(totalCost, sense=xp.minimize)
+
+    m.addConstraint(A[i,j] + F[i,j] == D[i,j] for i in range(v) for j in range(c))
+
+    for vuelo in range(v):
+        for vuelo_p in range(v):
+            if S[vuelo,vuelo_p] == 1:
+                for persona in range(p):
+                    for cargo in range(c):
+                        if isinstance(X[vuelo,persona,cargo], xp.var) and isinstance(X[vuelo_p,persona,cargo], xp.var):
+                            m.addConstraint(X[vuelo,persona,cargo] + X[vuelo_p,persona,cargo] <= 1)
+                    
+    for vuelo in range(v):
+        for persona in range(p):
+            if VP[vuelo,persona] == 0:
+                for cargo in range(c):
+                    m.addConstraint(X[vuelo,persona,cargo]==0)
+                
+    for persona in range(p):
+        for cargo in range(c):
+            if H[persona,cargo] == 0:
+                for vuelo in range(v):
+                    if isinstance(X[vuelo,persona,cargo], xp.var):
+                        m.addConstraint(X[vuelo,persona,cargo]==0)
+                    
+    for vuelo in range(v):
+        for persona in range(p):
+            if isinstance(X[vuelo,persona,cargo], xp.var):
+                m.addConstraint(xp.Sum(X[vuelo,persona,cargo] for cargo in range(c))<=1)
+                    
+    m.setControl('maxtime', 300)
+    #m.setControl('outputlog', 0)
+    m.setControl('miprelstop', 0.0005)
+    m.solve()
+
+    X_sol = m.getSolution(X)
+    F_sol = m.getSolution(F)
     if(i>0):
-        return JsonResponse({'status_server': 'error', 'message': 'Hola'+str(len(D)) +" "+cane})
+        return JsonResponse({'status_server': 'error', 'message': 'Hola'})
     else:
         return JsonResponse({'status_server': 'error', 'message': 'No hay requerimientos para la fecha: '+str(year)+"/"+str(month)+"/"+str(day)})
         
