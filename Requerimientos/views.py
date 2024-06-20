@@ -9,11 +9,14 @@ from . models import Requerimientos
 from TipoRecurso.models import TipoRecurso
 from Turnos.models import Turnos
 from .models import ReglasNegocio
-from datetime import datetime
+from Configuracion.models import Configuracion
+from datetime import date, datetime
 import dateutil.parser
 import numpy as np
 import xpress as xp
 from django.utils import timezone
+import requests
+
 
 def requerimientos_view_form_carga_masiva(request):
     return render(request, 'requerimientos/form_carga_masiva.html')
@@ -56,17 +59,20 @@ def requerimientos_cargar_archivo(request):
         return JsonResponse({'status_server': 'error', 'message': f'Error al cargar el archivo de requerimientos: {str(e)}'})
 
 def requerimientos_asignacion_diaria(request):
+
+    traerTurnosApi()
+
     today = datetime.today()
     year = today.year
     month = today.month
     day = today.day
     recursos = TipoRecurso.objects.all()
     reqshoy = Requerimientos.objects.filter(eta__year=year)
+    reqshoy = reqshoy.filter(eta__month=month)
     totalreqshoy=0
     for requerimiento in reqshoy:
         if requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             totalreqshoy=totalreqshoy+1
-
     #D = [[[0] * len(recursos)] * len(reqshoy)]
     D = []
     S = [ [ 0 for i in range(totalreqshoy) ] for j in range(totalreqshoy) ]
@@ -74,12 +80,17 @@ def requerimientos_asignacion_diaria(request):
     VP = []
     i=0
     k=0
-    turnos = Turnos.objects.all()
+    turnos = Turnos.objects.filter(inicio__year=year)
+    turnos = turnos.filter(inicio__month=month)
     date_format = "%d/%m/%Y %H:%M"
     now = timezone.now()
 
+    config_ha = Configuracion.objects.get(nombre='horas_antes')
+    config_hd = Configuracion.objects.get(nombre='horas_despues')
+
     for requerimiento in reqshoy:
-        if requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
+        if  (requerimiento.eta <= (today + pd.Timedelta(hours=config_hd.valor)) and requerimiento.eta >= (today - pd.Timedelta(hours=config_ha.valor))):  #verifico que sea el tiempo antes y tiempo despues
+            #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             #D = numpy.vstack([D, [[0] * len(recursos)]])
             rn = ReglasNegocio.objects.get(origen=requerimiento.origen,destino=requerimiento.destino,id_aerolinea_id=requerimiento.id_aerolinea)
             D.append([0]* len(recursos))
@@ -90,7 +101,6 @@ def requerimientos_asignacion_diaria(request):
             k=0
             for requerimientoB in reqshoy:
                 if requerimientoB.eta.year == year and requerimientoB.eta.month == month and requerimientoB.eta.day == day:
-                    idB = requerimientoB.id
                     if requerimientoB.id != requerimiento.id:
                         rnB = ReglasNegocio.objects.get(origen=requerimientoB.origen,destino=requerimientoB.destino,id_aerolinea_id=requerimientoB.id_aerolinea)
                         if( (requerimiento.eta - pd.Timedelta(minutes=rn.tiempo_antes))<= (requerimientoB.etd + pd.Timedelta(minutes=rnB.tiempo_despues))
@@ -127,7 +137,8 @@ def requerimientos_asignacion_diaria(request):
                     at[i]=1
             H.append(at)
             j=j+1
-
+    if(i<1):
+        return JsonResponse({'status_server': 'error', 'message': 'No hay requerimientos para la fecha: '+str(year)+"/"+str(month)+"/"+str(day)})
     S = np.array(S)
     H = np.array(H)
     D = np.array(D)
@@ -169,7 +180,8 @@ def requerimientos_asignacion_diaria(request):
         for persona in range(p):
             if VP[vuelo,persona] == 0:
                 for cargo in range(c):
-                    m.addConstraint(X[vuelo,persona,cargo]==0)
+                    if H[persona,cargo] != 0:
+                        m.addConstraint(X[vuelo,persona,cargo]==0)
                 
     for persona in range(p):
         for cargo in range(c):
@@ -190,9 +202,39 @@ def requerimientos_asignacion_diaria(request):
 
     X_sol = m.getSolution(X)
     F_sol = m.getSolution(F)
-    if(i>0):
-        return JsonResponse({'status_server': 'error', 'message': 'Hola'})
-    else:
-        return JsonResponse({'status_server': 'error', 'message': 'No hay requerimientos para la fecha: '+str(year)+"/"+str(month)+"/"+str(day)})
+    return JsonResponse({'status_server': 'error', 'message': 'Hola'})
         
     #id_aerolinea=Aerolinea.objects.get(nombre=row['Aerolinea'])
+
+def traerTurnosApi():
+    URL = "https://sistemasqas.talma.com.pe/TALMA_FACE/api/talma/marcaciones"
+    #today = datetime.today()
+    today = date(2024,1,31)
+    config_ha = Configuracion.objects.get(nombre='horas_antes')
+    config_hd = Configuracion.objects.get(nombre='horas_despues')
+    inicio_desde =  today - pd.Timedelta(hours=int(config_ha.valor))
+    inicio_hasta =  today + pd.Timedelta(hours=int(config_hd.valor))
+    DATA = {
+        "fecha_desde": inicio_desde.strftime("%d/%m/%Y"),
+        "fecha_hasta": inicio_hasta.strftime("%d/%m/%Y"),
+    }
+
+    response = requests.post(URL,json=DATA)
+
+    if response.status_code == 200:
+        respuesta = response.json()
+        if respuesta["status"] == True:
+            for marcacion in respuesta["marcaciones"]:
+                empleado, creado = Turnos.objects.update_or_create(
+                        id_turno=marcacion["cod_turno"],
+                        defaults={
+                            'cedula': marcacion["cedula"],
+                            'nombre': marcacion["nombre"],
+                            'inicio': dateutil.parser.parse(marcacion["inicio_turno"]),
+                            'fin': dateutil.parser.parse(marcacion["fin_turno"]),
+                            'cargo': marcacion["cargo"],
+                        }
+                    )
+
+    else:
+        print('Error en la solicitud, detalles:', response.text)

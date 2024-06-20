@@ -23,7 +23,8 @@ from django.conf.urls.static import static  # Nuevo
 
 
 urlpatterns = [
-    path("", include('empleados.urls')),
+    #path("", include('empleados.urls')),
+    path("", include('Pantalla.urls')),
     path("admin/turnos", include('Turnos.urls')),
     path("admin/requerimientos", include('Requerimientos.urls')),
     path('admin/', admin.site.urls),
