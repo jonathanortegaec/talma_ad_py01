@@ -1,6 +1,7 @@
 import os
+import sys
 from django.shortcuts import render
-from .models import Aerolinea
+from Aerolinea.models import Aerolinea
 import pandas as pd
 from django.http import HttpResponse, JsonResponse
 import json
@@ -55,8 +56,9 @@ def requerimientos_cargar_archivo(request):
             return JsonResponse({'status_server': 'error', 'message': 'Método HTTP no válido.'})
 
     except Exception as e:
-        logging.error("Error al cargar el archivo de requerimientos: %s", str(e))
-        return JsonResponse({'status_server': 'error', 'message': f'Error al cargar el archivo de requerimientos: {str(e)}'})
+        exc_type, exc_obj, exc_tb = sys.exc_info()
+        logging.error("Error al cargar el archivo de requerimientos  : %s - %s", str(e),exc_tb.tb_lineno)
+        return JsonResponse({'status_server': 'error', 'message': f' Error al cargar el archivo de requerimientos: {str(e),exc_tb.tb_lineno,exc_obj.args.__str__}'})
 
 def requerimientos_asignacion_diaria(request):
 
@@ -70,8 +72,12 @@ def requerimientos_asignacion_diaria(request):
     reqshoy = Requerimientos.objects.filter(eta__year=year)
     reqshoy = reqshoy.filter(eta__month=month)
     totalreqshoy=0
+    now = timezone.now()
+    config_ha = Configuracion.objects.get(nombre='horas_antes')
+    config_hd = Configuracion.objects.get(nombre='horas_despues')
+    
     for requerimiento in reqshoy:
-        if requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
+        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
             totalreqshoy=totalreqshoy+1
     #D = [[[0] * len(recursos)] * len(reqshoy)]
     D = []
@@ -80,16 +86,15 @@ def requerimientos_asignacion_diaria(request):
     VP = []
     i=0
     k=0
-    turnos = Turnos.objects.filter(inicio__year=year)
-    turnos = turnos.filter(inicio__month=month)
+    turnos = Turnos.objects.filter(inicio__year=year,inicio__month=month)
+    if len(turnos)==0:
+        return JsonResponse({'status_server': 'error', 'message': 'No hay turnos disponibles'})
+
     date_format = "%d/%m/%Y %H:%M"
     now = timezone.now()
 
-    config_ha = Configuracion.objects.get(nombre='horas_antes')
-    config_hd = Configuracion.objects.get(nombre='horas_despues')
-
     for requerimiento in reqshoy:
-        if  (requerimiento.eta <= (today + pd.Timedelta(hours=config_hd.valor)) and requerimiento.eta >= (today - pd.Timedelta(hours=config_ha.valor))):  #verifico que sea el tiempo antes y tiempo despues
+        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
             #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             #D = numpy.vstack([D, [[0] * len(recursos)]])
             rn = ReglasNegocio.objects.get(origen=requerimiento.origen,destino=requerimiento.destino,id_aerolinea_id=requerimiento.id_aerolinea)
@@ -112,25 +117,19 @@ def requerimientos_asignacion_diaria(request):
             maximo = requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)
             j=0
             for turno in turnos:
-                inicio_object = datetime.strptime(turno.inicio, date_format)
-                inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
-                fin_object = datetime.strptime(turno.fin, date_format)
-                fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
-                if minimo >= inicio_object and maximo <= fin_object:
+                #inicio_object = datetime.strptime(turno.inicio, date_format)
+                #inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
+                #fin_object = datetime.strptime(turno.fin, date_format)
+                #fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
+                if minimo >= turno.inicio and maximo <= turno.fin:
                     VP[i][j] = 1
                 j=j+1
             i=i+1
     #ahora H
     j=0
     for turno in turnos:
-        inicio_object = datetime.strptime(turno.inicio, date_format)
-        inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
-        fin_object = datetime.strptime(turno.fin, date_format)
-        fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
-        start_of_day = now.astimezone(inicio_object.tzinfo).replace(hour=0, minute=0, second=0, microsecond=0)
-        end_of_day = now.astimezone(inicio_object.tzinfo).replace(hour=23, minute=59, second=59, microsecond=999999)
         # Verificar si la fecha está dentro del día actual
-        if start_of_day <= inicio_object <= end_of_day:
+        if  turno.inicio <= (now + pd.Timedelta(hours=int(config_hd.valor))) and turno.fin >= (now + pd.Timedelta(hours=int(config_ha.valor))):  #verifico que sea el tiempo antes y tiempo despues
             at= [0]*len(recursos)
             for i,recurso in enumerate(recursos):
                 if recurso.codigo==turno.codigo :
@@ -225,7 +224,8 @@ def traerTurnosApi():
         respuesta = response.json()
         if respuesta["status"] == True:
             for marcacion in respuesta["marcaciones"]:
-                empleado, creado = Turnos.objects.update_or_create(
+                try:
+                    empleado, creado = Turnos.objects.update_or_create(
                         id_turno=marcacion["cod_turno"],
                         defaults={
                             'cedula': marcacion["cedula"],
@@ -235,6 +235,8 @@ def traerTurnosApi():
                             'cargo': marcacion["cargo"],
                         }
                     )
+                except ValueError:
+                    print('Campos inconsistentes')
 
     else:
         print('Error en la solicitud, detalles:', response.text)

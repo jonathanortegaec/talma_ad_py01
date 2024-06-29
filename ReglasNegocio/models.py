@@ -20,6 +20,11 @@ class ReglasNegocio(AuditModelMixin,models.Model):
     tiempo_despues = models.SmallIntegerField()
     recursos = models.ManyToManyField(TipoRecurso, through='ReglasRecursos',blank=False)
     estado = models.CharField(max_length=1,null=False,blank=False,choices=estados, default=estados[0][0])
+    def save(self, *args, **kwargs):
+        self.origen = self.origen.upper()
+        self.destino = self.destino.upper()
+        self.estacion = self.estacion.upper()
+        super(ReglasNegocio, self).save(*args, **kwargs)
     class Meta(AuditModelMixin.Meta):
         pass
 

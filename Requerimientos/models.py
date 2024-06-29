@@ -23,6 +23,17 @@ class Requerimientos(AuditModelMixin,models.Model):
     estacion = models.CharField(max_length=200,null=False,blank=False)
     pit = models.CharField(max_length=20,null=False,blank=False)
     servicios = models.ManyToManyField(TipoServicio)
+    def save(self, *args, **kwargs):
+        self.matricula = self.matricula.upper()
+        self.vuelo_llegada = self.vuelo_llegada.upper()
+        self.vuelo_salida = self.vuelo_salida.upper()
+        self.aeronave = self.aeronave.upper()
+        self.origen = self.origen.upper()
+        self.destino = self.destino.upper()
+        self.estacion = self.estacion.upper()
+        if self.pit == str:
+            self.pit = self.pit.upper()
+        super(Requerimientos, self).save(*args, **kwargs)
     def eta_dia(self):
         return any(time.strptime(self.eta, "%d %b %y"))
     class Meta(AuditModelMixin.Meta):

@@ -1,9 +1,10 @@
+import dateutil.parser
 from django.shortcuts import render
 import pandas as pd
 from django.http import HttpResponse, JsonResponse
-import json
+import sys
 import logging
-from . models import Turnos  # Importando el modelo de Empleado
+from . models import Turnos 
 
 
 def turnos_view_form_carga_masiva(request):
@@ -20,8 +21,8 @@ def turnos_cargar_archivo(request):
                     											
                     Id_turno = row['Id_turno']
                     Cedula = row['Cedula']
-                    Inicio = row['Inicio']
-                    Fin = row['Fin']
+                    Inicio = dateutil.parser.parse(row['Inicio'])
+                    Fin = dateutil.parser.parse(row['Fin'])
                     Cargo = row['Cargo']
                     Codigo = row['Codigo']
 
@@ -43,5 +44,6 @@ def turnos_cargar_archivo(request):
             return JsonResponse({'status_server': 'error', 'message': 'Método HTTP no válido.'})
 
     except Exception as e:
-        logging.error("Error al cargar el archivo de turnos: %s", str(e))
-        return JsonResponse({'status_server': 'error', 'message': f'Error al cargar el archivo de turnos: {str(e)}'})
+        exc_type, exc_obj, exc_tb = sys.exc_info()
+        logging.error("Error al cargar el archivo de turnoss  : %s - %s", str(e),exc_tb.tb_lineno)
+        return JsonResponse({'status_server': 'error', 'message': f'Error al cargar el archivo de turno  : {str(e)}'})

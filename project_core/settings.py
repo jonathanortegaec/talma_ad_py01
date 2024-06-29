@@ -102,11 +102,19 @@ WSGI_APPLICATION = 'project_core.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.mysql',  # ENGINE es motor de BD
+        #'NAME': 'asignaciondiaria',
         'NAME': 'talma_asignaciondiaria',
-                'USER': 'root',
-                'PASSWORD': '',
-                'HOST': '127.0.0.1',
-                'PORT': '3306',
+        'USER': 'root',
+        'PASSWORD': '',
+        #'HOST': '192.168.150.114',
+        'HOST': '127.0.0.1',
+        'PORT': '3307',
+        'OPTIONS': {
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES', innodb_strict_mode=1",
+            'charset': 'utf8mb4',
+            'use_unicode': True,
+            #'init_command': "SET time_zone = '-05:00'",
+        },
     }
 }
 
@@ -133,11 +141,11 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 
-LANGUAGE_CODE = 'es-CO'
-TIME_ZONE = 'America/Bogota'
-USE_TZ = True
-
 USE_I18N = True
+LANGUAGE_CODE = 'es-CO'
+TIME_ZONE = 'UTC'
+#USE_TZ = True
+
 
 
 

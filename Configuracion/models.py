@@ -5,5 +5,8 @@ from django_audit_fields.models import AuditModelMixin
 class Configuracion(AuditModelMixin,models.Model):
     nombre = models.CharField(max_length=100,null=False,blank=False)
     valor = models.CharField(max_length=500,null=False,blank=False)
+    def save(self, *args, **kwargs):
+        self.nombre = self.nombre.upper()
+        super(Configuracion, self).save(*args, **kwargs)
     class Meta(AuditModelMixin.Meta):
         pass
