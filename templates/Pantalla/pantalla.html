@@ -1,35 +1,36 @@
+{% load static %}
 <head>
-    <title>HC Airline Ticket Reservation System</title>
+    <title>TALMA::Asignación Diaria</title>
     <link href="https://fonts.googleapis.com/css?family=Jockey+One" rel="stylesheet">
   </head>
   
   <body>
     <div class="maincontent overlay container-fluid">
-      <div class="myHeader">
-        <h1 class="text-center">TALMA</h1>
-        <h2 class="text-center">ASIGNACIÓN DIARIA</h2>
+      <div class="myHeader text-center">
+        <img src="{% static 'img/logos/blanco.png' %}" id="imglogo">
+        <h2>ASIGNACIÓN DIARIA</h2>
       </div>
       <br />
       <br />
       <div class="flightList container">
         <div class="row flightHeader">
           <div class="col-sm-2">
-            <h4 class="text-center">Serial No</h4>
+            <h4 class="text-center">No</h4>
           </div>
           <div class="col-sm-2">
-            <h4 class="text-center">Flight No</h4>
+            <h4 class="text-center">Vuelo No</h4>
           </div>
           <div class="col-sm-2">
-            <h4 class="text-center">Flight Name</h4>
+            <h4 class="text-center">Aerolínea</h4>
           </div>
           <div class="col-sm-2">
-            <h4 class="text-center">Origin</h4>
+            <h4 class="text-center">Origen</h4>
           </div>
           <div class="col-sm-2">
-            <h4 class="text-center">Destination</h4>
+            <h4 class="text-center">Destino</h4>
           </div>
           <div class="col-sm-2">
-            <h4 class="text-center">Price(Rs)</h4>
+            <h4 class="text-center">Asignados</h4>
           </div>
         </div>
         <div class="flightsMain">
@@ -239,8 +240,7 @@
           </div>
           
           <div id="returnError4"></div>
-          
-          <div class="flight morefl"><h5 class="text-center">Click to choose another flight</h5></div>
+        
   
           <div id="moreflights" class="flightcopy">
             <form id="moreFlight">
@@ -309,7 +309,7 @@
         <br />
       </div>
     </div>
-    <div class="container inputs my-3">
+    <div class="container inputs my-3 d-none">
       <form id="enterFlightNo">
         <div class="row">
           <div class="col-sm-4">
@@ -372,7 +372,7 @@
     </div>
   
   <div class="myFooter">
-    <p class="text-center">Webpage coded by Harsh Chandra <a target="_blank" href="http//:www.HarshHC.tk">#MadeByHC</a></p>
+    <p class="text-center">Powered by <a target="_blank" href="https://www.talma.com.ec/">TALMA ECUADOR</a></p>
   </div>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
   <style>
@@ -381,7 +381,9 @@
     background-color: #2C3335;
     color:red;
     }
-
+    #imglogo{
+      width: 200px;
+    }
     .container-fluid{
     padding: 0px;
     }
@@ -511,7 +513,7 @@
     var flnm = ["Indian Airlines", "Aero Float", "Emirates", "Lufthansa", "Singapore Air", "Etihad Airways", "Turkish Airlines", "American Airlines", "Thai Airways", "Qatar Airways"];
     var flsrc = ["Delhi", "Kolkata", "Mumbai", "Chennai", "Goa", "Cochin", "Pune", "Assam", "Jaipur", "Mumbai"];
     var fldst = ["London", "Moscow", "Dubai", "Berlin", "Singapore", "Abu Dhabi", "Istanbul", "New York", "Bangkok", "Al Khor"];
-    var prices = [40000, 30000, 20000, 35000, 20000, 20000, 25000, 45000, 20000, 25000];
+    var prices = ["Ortega", "Perez", "Ortega, Perez", "Ortega", "Perez", "Ortega, Perez", "Ortega", "Perez", "Ortega, Perez", "Ortega"];
     $(document).ready(function() {
     ///////////Adding html and making the flight list visible///////
 
@@ -521,7 +523,7 @@
         $(".flightNo" + (i + 1) + ".flnm").text(flnm[i]);
         $(".flightNo" + (i + 1) + ".flsrc").text(flsrc[i]);
         $(".flightNo" + (i + 1) + ".fldst").text(fldst[i]);
-        $(".flightNo" + (i + 1) + ".flprc").text("₹" + prices[i]);
+        $(".flightNo" + (i + 1) + ".flprc").text("" + prices[i]);
     }
 
     ////////////////////Main Program//////////////////////////////

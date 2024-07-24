@@ -10,6 +10,7 @@ from . models import Requerimientos
 from TipoRecurso.models import TipoRecurso
 from Turnos.models import Turnos
 from .models import ReglasNegocio
+from Pantalla.models import Pantalla
 from Configuracion.models import Configuracion
 from datetime import date, datetime
 import dateutil.parser
@@ -17,7 +18,8 @@ import numpy as np
 import xpress as xp
 from django.utils import timezone
 import requests
-
+import zoneinfo
+import datetime
 
 def requerimientos_view_form_carga_masiva(request):
     return render(request, 'requerimientos/form_carga_masiva.html')
@@ -64,17 +66,21 @@ def requerimientos_asignacion_diaria(request):
 
     traerTurnosApi()
 
-    today = datetime.today()
+    today = datetime.datetime.today()
     year = today.year
     month = today.month
     day = today.day
+    utc = zoneinfo.ZoneInfo('UTC')
+    now = datetime.datetime.now().replace(tzinfo=utc)
+
+    config_ha = Configuracion.objects.get(nombre='horas_antes')
+    config_hd = Configuracion.objects.get(nombre='horas_despues')
+
     recursos = TipoRecurso.objects.all()
     reqshoy = Requerimientos.objects.filter(eta__year=year)
     reqshoy = reqshoy.filter(eta__month=month)
+    reqshoy = reqshoy.filter(eta__range = ((now - pd.Timedelta(hours=int(config_ha.valor))),(now + pd.Timedelta(hours=int(config_hd.valor)))))
     totalreqshoy=0
-    now = timezone.now()
-    config_ha = Configuracion.objects.get(nombre='horas_antes')
-    config_hd = Configuracion.objects.get(nombre='horas_despues')
     
     for requerimiento in reqshoy:
         if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
@@ -91,7 +97,6 @@ def requerimientos_asignacion_diaria(request):
         return JsonResponse({'status_server': 'error', 'message': 'No hay turnos disponibles'})
 
     date_format = "%d/%m/%Y %H:%M"
-    now = timezone.now()
 
     for requerimiento in reqshoy:
         if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
@@ -201,9 +206,24 @@ def requerimientos_asignacion_diaria(request):
 
     X_sol = m.getSolution(X)
     F_sol = m.getSolution(F)
+
+    guardaSol(X_sol,reqshoy,turnos,recursos)
+
     return JsonResponse({'status_server': 'error', 'message': 'Hola'})
         
     #id_aerolinea=Aerolinea.objects.get(nombre=row['Aerolinea'])
+def guardaSol(X,reqshoy,turnos,recursos):
+    #requerimientos #personas #cargo
+    for i,requerimiento, *rest in enumerate(X):
+        for j,persona, *rest in enumerate(requerimiento):
+            for k,cargo, *rest in enumerate(persona):
+                if(abs(cargo)==1):
+                    pantalla, creado = Pantalla.objects.update_or_create(
+                        id_requerimiento_id = reqshoy[i].id,
+                        id_turno_id = turnos[j].id,
+                        id_tiporecurso_id = recursos[k].id,
+                    )
+    return (creado)
 
 def traerTurnosApi():
     URL = "https://sistemasqas.talma.com.pe/TALMA_FACE/api/talma/marcaciones"

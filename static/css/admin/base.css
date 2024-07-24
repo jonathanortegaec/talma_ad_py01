@@ -1,7 +1,7 @@
 html[data-theme="light"], :root  {
     --primary: #002E6C !important;
     --secondary: #88B13B !important;
-    --accent: #f15929;
+    --accent: #fff;
 }
 #branding h1 a:link, #branding h1 a:visited {
     color: var(--primary-fg) !important; 

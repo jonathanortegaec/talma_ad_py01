@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'ReglasNegocio',
     'Turnos',
     'Requerimientos',
+    'Pantalla',
 ]
 
 MIDDLEWARE = [
@@ -144,7 +145,7 @@ AUTH_PASSWORD_VALIDATORS = [
 USE_I18N = True
 LANGUAGE_CODE = 'es-CO'
 TIME_ZONE = 'UTC'
-#USE_TZ = True
+USE_TZ = True
 
 
 

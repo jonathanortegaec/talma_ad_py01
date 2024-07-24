@@ -1,0 +1,101 @@
+html[data-theme="light"], :root  {
+    --primary: #002E6C !important;
+    --secondary: #88B13B !important;
+    --amarillo: #e6e600 !important;
+    --celeste: #6699cc !important;
+    --accent: #fff;
+    --gris: #eeeded;
+    --fmediano: 20px;
+    --fgrande: 40px;
+}
+body{
+    background-color:  var(--gris);
+}
+#imglogo{
+    max-width: 100%;
+}
+#titulo{
+    color: var(--primary) !important; 
+    font-size: var(--fgrande);
+    font-weight: bold;
+}
+#reloj{
+    background-color: var(--primary);
+    display: inline;
+    padding: 5px 20px;
+    color: var(--accent);
+    border-radius: 15px;
+    font-size: var(--fmediano);
+}
+#lineadiv{
+    width:100%;
+    height:100px;
+    position:relative;
+}
+#lineadiv:after{
+    content:"";
+    position:absolute;
+    border-left:1px solid var(--secondary);
+    width:100%;
+    height:100px;
+    transform: rotate(20deg);
+    transform-origin: 0% 0%;
+}
+.asignaciones .card{
+    background-color: transparent;
+    border: none;
+}
+.tabletitle{
+    text-align: center;
+    padding: 10px 0;
+    margin-bottom: 0 !important;
+    border-radius: 15px;
+    th, td{
+        padding: 2px !important;
+    }
+    th {
+        color: black;
+        border-bottom: 0 !important;
+    }
+    td{
+        border: 0;
+        font-weight: bold;
+    }
+    tbody{
+        color: var(--accent);
+    }
+}
+.atiempo {
+    .tabletitle{
+        background-color: var(--secondary);
+    }
+}
+.retrasado {
+    .tabletitle{
+        background-color: var(--amarillo);
+    }
+}
+.tablerecursos{
+    border: 0 !important;
+    color: var(--accent);
+    font-size: 14px;
+    text-align: center;
+    .name-cell {
+        font-weight: bold;
+        border-radius: 0 15px 15px 0;
+        border: 2px solid var(--gris) !important;
+    }
+    .role-title{
+        border-radius: 15px 0 0 15px;
+        border: 2px solid var(--gris) !important;
+    }
+    .empty-cell {
+        background-color: var(--celeste);
+    }
+}
+.table-striped>tbody>tr:nth-child(odd)>td, .table-striped>tbody>tr:nth-child(odd)>th {
+    background-color: var(--primary);
+}
+.table-striped>tbody>tr:nth-child(even)>td, .table-striped>tbody>tr:nth-child(even)>th {
+    background-color: var(--celeste);
+}
