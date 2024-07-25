@@ -1,4 +1,6 @@
 {% load static %}
+{% load custom_filters %}
+
 <head>
     <title>TALMA::Asignación Diaria</title>
     <link href="https://fonts.googleapis.com/css?family=Jockey+One" rel="stylesheet">
@@ -15,7 +17,7 @@
                 <div id="lineadiv"></div>
             </div>
             <div class="col-8" id="titulo">
-                <span>ASIGNACIÓN DIARIA DE VUELO</span>
+                <span>ASIGNACIÓN DIARIA DE VUELOS</span>
             </div>
         </div>
         <!-- Sidebar Toggle-->
@@ -25,37 +27,37 @@
         </div>
     </nav>    
     <main>
-        <div class="container-fluid px-4 mt-3 asignaciones">
-            <div class="card col-3 atiempo">
-                <table class="table tabletitle">
-                    <thead>
-                        <th># DE VUELO</th>
-                        <th>PIT</th>
-                        <th>ATA</th>
-                        <th>ETD</th>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>XL5416</td>
-                            <td>15</td>
-                            <td>16:50</td>
-                            <td>16:50</td>
-                        </tr>
-                    </tbody>
-                </table>
-                <table class="table table-bordered table-striped tablerecursos mt-2">
-                    <tbody>
-                        <tr>
-                            <td class="role-title">MONITOR DE OPERACIONES COT</td>
-                            <td class="name-cell">PEREZ PEREZ JOSE JOSE</td>
-                        </tr>
-                        <tr>
-                            <td class="role-title">MONITOR DE OPERACIONES COT</td>
-                            <td class="name-cell">PEREZ PEREZ JOSE JOSE</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+        <div class="container-fluid d-flex px-4 mt-3 asignaciones">
+            {% for id_requerimiento, group in groups.items %}
+                <div class="col-4 atiempo">
+                    <table class="table tabletitle">
+                        <thead>
+                            <th># DE VUELO</th>
+                            <th>PIT</th>
+                            <th>ATA</th>
+                            <th>ETD</th>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ group.requerimiento.vuelo_llegada }}</td>
+                                <td>{{ group.requerimiento.pit }}</td>
+                                <td>{{ group.requerimiento.eta|date:'H:i' }}</td>
+                                <td>{{ group.requerimiento.etd|date:'H:i' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <table class="table table-bordered table-striped tablerecursos mt-2">
+                        <tbody>
+                            {% for asignacion in group.asignaciones %}
+                                <tr>
+                                    <td class="role-title">MONITOR DE OPERACIONES COT</td>
+                                    <td class="name-cell">PEREZ PEREZ JOSE JOSE</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endfor %}
         </div>
     </main>
     <script>

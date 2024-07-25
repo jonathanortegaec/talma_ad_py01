@@ -10,7 +10,27 @@ html[data-theme="light"], :root  {
 }
 body{
     background-color:  var(--gris);
+    font-family: ApexNow;
 }
+@font-face {
+    font-family: ApexNow;
+    src: url(../../fonts/ApexNew-Bold.otf);
+    font-weight: bold;
+}
+@font-face {
+    font-family: ApexNow;
+    src: url(../../fonts/ApexNew-Book.otf);
+}
+@font-face {
+    font-family: Poppins;
+    src: url(../../fonts/Poppins-Bold.ttf);
+    font-weight: bold;
+}
+@font-face {
+    font-family: Poppins;
+    src: url(../../fonts/Poppins-Regular.ttf);
+}
+
 #imglogo{
     max-width: 100%;
 }
@@ -18,8 +38,10 @@ body{
     color: var(--primary) !important; 
     font-size: var(--fgrande);
     font-weight: bold;
+    font-family: Poppins;
 }
 #reloj{
+    font-family: Poppins;
     background-color: var(--primary);
     display: inline;
     padding: 5px 20px;
@@ -50,14 +72,13 @@ body{
     padding: 10px 0;
     margin-bottom: 0 !important;
     border-radius: 15px;
-    th, td{
-        padding: 2px !important;
-    }
     th {
-        color: black;
+        color: var(--primary);
         border-bottom: 0 !important;
+        padding: 2px 2px 0 2px !important;
     }
     td{
+        padding: 0 2px 2px 2px !important;
         border: 0;
         font-weight: bold;
     }
@@ -80,6 +101,9 @@ body{
     color: var(--accent);
     font-size: 14px;
     text-align: center;
+    td{
+        padding: 2px 12px;
+    }
     .name-cell {
         font-weight: bold;
         border-radius: 0 15px 15px 0;
