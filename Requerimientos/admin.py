@@ -3,7 +3,7 @@ from .models import Requerimientos
 
 # Register your models here.
 class RequerimientosAdmin(admin.ModelAdmin):
-    list_display = ['id_aerolinea','matricula','origen','destino','eta','etd','pit','modified']
+    list_display = ['id_aerolinea','matricula','id_celula','eta','etd','pit','modified']
     def get_fields(self, request, obj=None):
         fields = super().get_fields(request, obj)
         fields.remove("created")

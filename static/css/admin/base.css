@@ -6,3 +6,18 @@ html[data-theme="light"], :root  {
 #branding h1 a:link, #branding h1 a:visited {
     color: var(--primary-fg) !important; 
 }
+.dot {
+    height: 25px;
+    width: 25px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.dot.danger{
+    background-color: red;
+}
+.dot.warning{
+    background-color: yellow;
+}
+.dot.success{
+    background-color: green;
+}

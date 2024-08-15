@@ -1,7 +1,7 @@
 from django.db import models
 from Aerolinea.models import Aerolinea
 from TipoServicio.models import TipoServicio
-from ReglasNegocio.models import ReglasNegocio
+from TipoCelula.models import TipoCelula
 from django_audit_fields.models import AuditModelMixin
 import time
 estados = [
@@ -17,9 +17,10 @@ class Requerimientos(AuditModelMixin,models.Model):
     vuelo_salida = models.CharField(max_length=20,null=False,blank=False)
     eta = models.DateTimeField(null=False,blank=False)
     etd = models.DateTimeField(null=False,blank=False)
-    aeronave = models.CharField(max_length=20,null=False,blank=False)
-    origen = models.CharField(max_length=20,null=False,blank=False)
-    destino = models.CharField(max_length=20,null=False,blank=False)
+    aeronave = models.CharField(max_length=20,null=False,blank=False,verbose_name="Material")
+    #origen = models.CharField(max_length=20,null=False,blank=False)
+    #destino = models.CharField(max_length=20,null=False,blank=False)
+    id_celula = models.ForeignKey(TipoCelula, on_delete=models.CASCADE,verbose_name="Tipo Celula",)
     estacion = models.CharField(max_length=200,null=False,blank=False)
     pit = models.CharField(max_length=20,null=False,blank=False)
     servicios = models.ManyToManyField(TipoServicio)
@@ -28,8 +29,6 @@ class Requerimientos(AuditModelMixin,models.Model):
         self.vuelo_llegada = self.vuelo_llegada.upper()
         self.vuelo_salida = self.vuelo_salida.upper()
         self.aeronave = self.aeronave.upper()
-        self.origen = self.origen.upper()
-        self.destino = self.destino.upper()
         self.estacion = self.estacion.upper()
         if self.pit == str:
             self.pit = self.pit.upper()
@@ -38,3 +37,5 @@ class Requerimientos(AuditModelMixin,models.Model):
         return any(time.strptime(self.eta, "%d %b %y"))
     class Meta(AuditModelMixin.Meta):
         pass
+        verbose_name = "Requerimiento"
+        verbose_name_plural = "Requerimientos"

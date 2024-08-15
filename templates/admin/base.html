@@ -6,9 +6,7 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/admin/base.css'  %}" />
 {% endblock %}
 
-{% block sidebar %}
-    {{block.super}}
-    <div>
-        <a href="https://www.talma.com.ec/">Nuestro sitio</a>
-    </div>
+{% block usertools %}
+    <div><span class="dot success"></span> ÚLTIMA ASIGNACIÓN ACTUALIZADA</div>
+    {{ block.super }}
 {% endblock %}

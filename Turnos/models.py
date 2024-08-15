@@ -19,3 +19,5 @@ class Turnos(AuditModelMixin,models.Model):
         return self.cedula
     class Meta(AuditModelMixin.Meta):
         pass
+        verbose_name = 'Turno'
+        verbose_name_plural = 'Turnos'

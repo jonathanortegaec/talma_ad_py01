@@ -10,3 +10,5 @@ class Configuracion(AuditModelMixin,models.Model):
         super(Configuracion, self).save(*args, **kwargs)
     class Meta(AuditModelMixin.Meta):
         pass
+        verbose_name = 'Configuración'
+        verbose_name_plural = 'Configuraciones'

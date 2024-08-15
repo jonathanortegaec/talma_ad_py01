@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     'Turnos',
     'Requerimientos',
     'Pantalla',
+    'TipoCelula'
 ]
 
 MIDDLEWARE = [

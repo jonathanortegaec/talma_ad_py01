@@ -9,7 +9,7 @@ import logging
 from . models import Requerimientos
 from TipoRecurso.models import TipoRecurso
 from Turnos.models import Turnos
-from .models import ReglasNegocio
+from ReglasNegocio.models import ReglasNegocio
 from Pantalla.models import Pantalla
 from Configuracion.models import Configuracion
 from datetime import date, datetime
@@ -38,6 +38,7 @@ def requerimientos_cargar_archivo(request):
 
                     requerimiento, creado = Requerimientos.objects.update_or_create(
                         id_aerolinea=Aerolinea.objects.get(nombre=row['Aerolinea']),
+                        id_celula=Aerolinea.objects.get(nombre=row['TipoCelula']),
                         vuelo_llegada=row['Vuelo_llegada'],
                         vuelo_salida=row['Vuelo_salida'],
                         eta=dateutil.parser.parse(row['ETA']),
@@ -45,8 +46,7 @@ def requerimientos_cargar_archivo(request):
                         defaults={
                             'aeronave':row['Aeronave'],
                             'matricula':row['Matricula'],
-                            'origen':row['Origen'],
-                            'destino':row['Destino'],
+                            'id_celula':row['id_celula'],
                             'estacion':row['Estacion'],
                             'pit':row['Pit'],   
                         }
@@ -64,7 +64,7 @@ def requerimientos_cargar_archivo(request):
 
 def requerimientos_asignacion_diaria(request):
 
-    traerTurnosApi()
+    #traerTurnosApi()
 
     today = datetime.datetime.today()
     year = today.year
@@ -96,13 +96,13 @@ def requerimientos_asignacion_diaria(request):
     if len(turnos)==0:
         return JsonResponse({'status_server': 'error', 'message': 'No hay turnos disponibles'})
 
-    date_format = "%d/%m/%Y %H:%M"
+    #date_format = "%d/%m/%Y %H:%M"
 
     for requerimiento in reqshoy:
         if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
             #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             #D = numpy.vstack([D, [[0] * len(recursos)]])
-            rn = ReglasNegocio.objects.get(origen=requerimiento.origen,destino=requerimiento.destino,id_aerolinea_id=requerimiento.id_aerolinea)
+            rn = ReglasNegocio.objects.get(id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea)
             D.append([0]* len(recursos))
             VP.append([0]* len(turnos))
             for j,recurso in enumerate(recursos):
@@ -112,7 +112,7 @@ def requerimientos_asignacion_diaria(request):
             for requerimientoB in reqshoy:
                 if requerimientoB.eta.year == year and requerimientoB.eta.month == month and requerimientoB.eta.day == day:
                     if requerimientoB.id != requerimiento.id:
-                        rnB = ReglasNegocio.objects.get(origen=requerimientoB.origen,destino=requerimientoB.destino,id_aerolinea_id=requerimientoB.id_aerolinea)
+                        rnB = ReglasNegocio.objects.get(id_celula_id=requerimientoB.id_celula,id_aerolinea_id=requerimientoB.id_aerolinea)
                         if( (requerimiento.eta - pd.Timedelta(minutes=rn.tiempo_antes))<= (requerimientoB.etd + pd.Timedelta(minutes=rnB.tiempo_despues))
                             and (requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)) >= (requerimientoB.eta - pd.Timedelta(minutes=rnB.tiempo_antes))):
                             S[i][k] = 1
@@ -165,7 +165,7 @@ def requerimientos_asignacion_diaria(request):
 
     m = xp.problem(name = 'Asignacion_Diaria')
     m.addVariable(varList,F)
-
+    restringir(m)
     #totalCost = xp.Sum(F[i,j] * cost[i,j] for i in range(v) for j in range(c))
     totalCost = xp.Sum(F*cost)
     m.setObjective(totalCost, sense=xp.minimize)
@@ -205,25 +205,55 @@ def requerimientos_asignacion_diaria(request):
     m.solve()
 
     X_sol = m.getSolution(X)
-    F_sol = m.getSolution(F)
+    #F_sol = m.getSolution(F)
 
     guardaSol(X_sol,reqshoy,turnos,recursos)
 
-    return JsonResponse({'status_server': 'error', 'message': 'Hola'})
+    return JsonResponse({'status_server': 'success', 'message': 'Asignación creada correctamente'})
         
     #id_aerolinea=Aerolinea.objects.get(nombre=row['Aerolinea'])
 def guardaSol(X,reqshoy,turnos,recursos):
     #requerimientos #personas #cargo
     for i,requerimiento, *rest in enumerate(X):
         for j,persona, *rest in enumerate(requerimiento):
-            for k,cargo, *rest in enumerate(persona):
-                if(abs(cargo)==1):
-                    pantalla, creado = Pantalla.objects.update_or_create(
-                        id_requerimiento_id = reqshoy[i].id,
-                        id_turno_id = turnos[j].id,
-                        id_tiporecurso_id = recursos[k].id,
-                    )
-    return (creado)
+            if(abs(persona)==1):
+                for k,cargo, *rest in enumerate(persona):
+                    if(abs(cargo)==1):
+                        pantalla, creado = Pantalla.objects.update_or_create(
+                            id_requerimiento_id = reqshoy[i].id,
+                            id_turno_id = turnos[j].id,
+                            id_tiporecurso_id = recursos[k].id,
+                        )
+    return (True)
+
+def restringir(m):
+    utc = zoneinfo.ZoneInfo('UTC')
+    now = datetime.datetime.now().replace(tzinfo=utc)
+    config_previo = Configuracion.objects.get(nombre='PREVIO_ACTUALIZAR')
+    config_ha = Configuracion.objects.get(nombre='horas_antes')
+    config_hd = Configuracion.objects.get(nombre='horas_despues')
+    x = []
+    recursos = TipoRecurso.objects.all()
+    asignaciones = Pantalla.objects.all()
+
+    for asignacion in asignaciones:
+        personas = []
+        turnos = Turnos.objects.filter(inicio__year=asignacion.created.year,inicio__month=asignacion.created.month)
+        requerimiento = Requerimientos.objects.get(id=asignacion.id_requerimiento)
+        if  (requerimiento.etd <= (now + pd.Timedelta(minutes=int(config_previo.valor)))): 
+            j=0
+            for turno in turnos:
+                # Verificar si la fecha está dentro del día actual
+                if  turno.inicio <= (asignacion.created + pd.Timedelta(hours=int(config_hd.valor))) and turno.fin >= (asignacion.created + pd.Timedelta(hours=int(config_ha.valor))):  #verifico que sea el tiempo antes y tiempo despues
+                    cargos= [0]*len(recursos)
+                    for i,recurso in enumerate(recursos):
+                        if recurso.id==asignacion.id_tiporecurso:
+                            cargos[i]=1
+                personas.append(cargos)
+                j=j+1
+        x.append(personas)
+    RestringirAsignacion(m,x)    
+    return (m) 
 
 def traerTurnosApi():
     URL = "https://sistemasqas.talma.com.pe/TALMA_FACE/api/talma/marcaciones"
@@ -260,3 +290,23 @@ def traerTurnosApi():
 
     else:
         print('Error en la solicitud, detalles:', response.text)
+
+def RestringirAsignacion(prob, sol):
+    """Función para restringir la asignación de los primeros requerimientos de servicio.
+    
+    ...
+    
+    Argumentos clave (keyword args)
+    ------------------------------------------------------------------------------------
+    prob: xpress.problem
+    sol: Array of float64 [#requerimientos, #personas, #cargos]
+                           
+    Se debe pasar la variable del problema y los requerimientos de servicio que van
+    a estar restringidos. La cantidad de requerimientos restringidos dependen del 
+    tiempo que se va a respetar la asignación ya realiza. Se debe pasar solo la cantidad
+    de requerimientos que van a ser respetados y debe tener el mismo inicio y órden que 
+    la variable de asiganción X.
+                           
+    """
+    n_req = sol[0]
+    prob.addConstraint(X[:n_req,:,:] == sol)
