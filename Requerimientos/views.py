@@ -2,17 +2,19 @@ import os
 import sys
 from django.shortcuts import render
 from Aerolinea.models import Aerolinea
+from TipoCelula.models import TipoCelula
 import pandas as pd
 from django.http import HttpResponse, JsonResponse
 import json
 import logging
 from . models import Requerimientos
 from TipoRecurso.models import TipoRecurso
+from TipoServicio.models import TipoServicio
 from Turnos.models import Turnos
 from ReglasNegocio.models import ReglasNegocio
 from Pantalla.models import Pantalla
 from Configuracion.models import Configuracion
-from datetime import date, datetime
+from datetime import datetime as dt
 import dateutil.parser
 import numpy as np
 import xpress as xp
@@ -32,26 +34,34 @@ def requerimientos_cargar_archivo(request):
             archivo_xlsx = request.FILES['import']
             if archivo_xlsx.name.endswith('.csv'):
                 df = pd.read_csv(archivo_xlsx, header=0,delimiter=';')
-
+                resultado = ""
                 for _, row in df.iterrows():
-                    											
+                    aerolinea = Aerolinea.objects.get(nombre=row['Aerolinea'])
+                    tipocelula = TipoCelula.objects.get(nombre=row['TipoCelula'])
+                    tiposervicio = TipoServicio.objects.get(nombre=row['Requerimiento'])
+                    rn = ReglasNegocio.objects.filter(id_celula_id=tipocelula.id,id_aerolinea_id=aerolinea.id,id_tipo_servicio_id=tiposervicio.id).exists()
+                    if rn:
+                        requerimiento, creado = Requerimientos.objects.update_or_create(
+                            id_aerolinea=aerolinea,
+                            id_celula=tipocelula,
+                            vuelo_llegada=row['Vuelo_llegada'],
+                            vuelo_salida=row['Vuelo_salida'],
+                            id_servicio=tiposervicio,
+                            #eta=dateutil.parser.parse(row['ETA']) if pd.notna(row['ETA']) and pd.notnull(row['ETA']) and row['ETA'] != "" else "",
+                            #etd=dateutil.parser.parse(row['ETD']) if pd.notna(row['ETD']) and pd.notnull(row['ETD']) and row['ETD'] != "" else "",
+                            eta=timezone.make_aware(dt.strptime(row['ETA'], "%d/%m/%Y %H:%M")) if pd.notna(row['ETA']) and pd.notnull(row['ETA']) and row['ETA'] != "" else None,
+                            etd=timezone.make_aware(dt.strptime(row['ETD'], "%d/%m/%Y %H:%M")) if pd.notna(row['ETD']) and pd.notnull(row['ETD']) and row['ETD'] != "" else None,
+                            defaults={
+                                'aeronave':row['Aeronave'],
+                                'matricula':row['Matricula'],
+                                'estacion':row['Estacion'],
+                                'pit':row['Pit'],
+                            }
 
-                    requerimiento, creado = Requerimientos.objects.update_or_create(
-                        id_aerolinea=Aerolinea.objects.get(nombre=row['Aerolinea']),
-                        id_celula=Aerolinea.objects.get(nombre=row['TipoCelula']),
-                        vuelo_llegada=row['Vuelo_llegada'],
-                        vuelo_salida=row['Vuelo_salida'],
-                        eta=dateutil.parser.parse(row['ETA']),
-                        etd=dateutil.parser.parse(row['ETD']),
-                        defaults={
-                            'aeronave':row['Aeronave'],
-                            'matricula':row['Matricula'],
-                            'id_celula':row['id_celula'],
-                            'estacion':row['Estacion'],
-                            'pit':row['Pit'],   
-                        }
                     )
-                return JsonResponse({'status_server': 'success', 'message': 'Los datos se importaron correctamente.'})
+                    else:
+                        resultado=resultado+"<br>La línea "+str(_+1)+" no tiene una regla de negocio"
+                return JsonResponse({'status_server': 'success', 'message': 'Los datos se importaron correctamente.'+resultado})
             else:
                 return JsonResponse({'status_server': 'error', 'message': 'El archivo debe ser un archivo de Excel válido.'})
         else:
@@ -63,8 +73,9 @@ def requerimientos_cargar_archivo(request):
         return JsonResponse({'status_server': 'error', 'message': f' Error al cargar el archivo de requerimientos: {str(e),exc_tb.tb_lineno,exc_obj.args.__str__}'})
 
 def requerimientos_asignacion_diaria(request):
-
-    #traerTurnosApi()
+    config_estado_servicio = Configuracion.objects.get(nombre='MARCACIONES_SERVICIO')
+    if config_estado_servicio.valor == 'ON':
+        traerTurnosApi()
 
     today = datetime.datetime.today()
     year = today.year
@@ -83,7 +94,7 @@ def requerimientos_asignacion_diaria(request):
     totalreqshoy=0
     
     for requerimiento in reqshoy:
-        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
+        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) or requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
             totalreqshoy=totalreqshoy+1
     #D = [[[0] * len(recursos)] * len(reqshoy)]
     D = []
@@ -99,10 +110,13 @@ def requerimientos_asignacion_diaria(request):
     #date_format = "%d/%m/%Y %H:%M"
 
     for requerimiento in reqshoy:
+        rn = ReglasNegocio.objects.get(id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea,id_tipo_servicio_id=requerimiento.id_servicio)
+        sineta = requerimiento.eta == '' and (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor))))
+
+
         if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
             #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
             #D = numpy.vstack([D, [[0] * len(recursos)]])
-            rn = ReglasNegocio.objects.get(id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea)
             D.append([0]* len(recursos))
             VP.append([0]* len(turnos))
             for j,recurso in enumerate(recursos):
@@ -165,7 +179,7 @@ def requerimientos_asignacion_diaria(request):
 
     m = xp.problem(name = 'Asignacion_Diaria')
     m.addVariable(varList,F)
-    restringir(m)
+    #restringir(m)
     #totalCost = xp.Sum(F[i,j] * cost[i,j] for i in range(v) for j in range(c))
     totalCost = xp.Sum(F*cost)
     m.setObjective(totalCost, sense=xp.minimize)
@@ -238,8 +252,9 @@ def restringir(m):
 
     for asignacion in asignaciones:
         personas = []
+        cargos = []
         turnos = Turnos.objects.filter(inicio__year=asignacion.created.year,inicio__month=asignacion.created.month)
-        requerimiento = Requerimientos.objects.get(id=asignacion.id_requerimiento)
+        requerimiento = Requerimientos.objects.get(id=asignacion.id_requerimiento_id)
         if  (requerimiento.etd <= (now + pd.Timedelta(minutes=int(config_previo.valor)))): 
             j=0
             for turno in turnos:
@@ -256,9 +271,13 @@ def restringir(m):
     return (m) 
 
 def traerTurnosApi():
-    URL = "https://sistemasqas.talma.com.pe/TALMA_FACE/api/talma/marcaciones"
-    #today = datetime.today()
-    today = date(2024,1,31)
+    config_filtrados = Configuracion.objects.get(nombre='MARCACIONESNOTRAER')
+    filtrar = config_filtrados.valor
+    
+    config_url = Configuracion.objects.get(nombre='URL_MARCACIONES')
+    URL = config_url.valor
+    today = datetime.datetime.today()
+    #today = date(2024,1,31)
     config_ha = Configuracion.objects.get(nombre='horas_antes')
     config_hd = Configuracion.objects.get(nombre='horas_despues')
     inicio_desde =  today - pd.Timedelta(hours=int(config_ha.valor))
@@ -275,16 +294,24 @@ def traerTurnosApi():
         if respuesta["status"] == True:
             for marcacion in respuesta["marcaciones"]:
                 try:
-                    empleado, creado = Turnos.objects.update_or_create(
-                        id_turno=marcacion["cod_turno"],
-                        defaults={
-                            'cedula': marcacion["cedula"],
-                            'nombre': marcacion["nombre"],
-                            'inicio': dateutil.parser.parse(marcacion["inicio_turno"]),
-                            'fin': dateutil.parser.parse(marcacion["fin_turno"]),
-                            'cargo': marcacion["cargo"],
-                        }
-                    )
+                    if marcacion["nombre"] not in config_filtrados.split(','):
+                        existe = Configuracion.objects.filter(nombre='TT_'+marcacion["nombre"]).exists()
+                        if existe:
+                            config_eqv = Configuracion.objects.get(nombre='TT_'+marcacion["nombre"])
+                            marcacion["nombre"] = config_eqv.valor
+                        empleado, creado = Turnos.objects.update_or_create(
+                            id_turno=marcacion["cod_turno"],
+                            defaults={
+                                'cedula': marcacion["cedula"],
+                                'nombre': marcacion["nombre"],
+                                #'inicio': dateutil.parser.parse(marcacion["inicio_turno"]),
+                                #'fin': dateutil.parser.parse(marcacion["fin_turno"]),
+                                'inicio': timezone.make_aware(dt.strptime(marcacion["inicio_turno"], "%d/%m/%Y %H:%M")),
+                                'fin': timezone.make_aware(dt.strptime(marcacion["fin_turno"], "%d/%m/%Y %H:%M")),
+                                'cargo': marcacion["cargo"],
+                                'codigo': marcacion["cargo"],
+                            }
+                        )
                 except ValueError:
                     print('Campos inconsistentes')
 

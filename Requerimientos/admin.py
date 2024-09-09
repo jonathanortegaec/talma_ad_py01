@@ -1,5 +1,8 @@
 from django.contrib import admin
+
 from .models import Requerimientos
+from project_core.sites import admin_site  # Importa el admin_site personalizado
+
 
 # Register your models here.
 class RequerimientosAdmin(admin.ModelAdmin):
@@ -18,4 +21,7 @@ class RequerimientosAdmin(admin.ModelAdmin):
         fields.remove("locale_modified")
         return fields
     
+#admin.site.register(Requerimientos,RequerimientosAdmin)
+# Registra tu modelo con el sitio de administración personalizado
+admin_site.register(Requerimientos,RequerimientosAdmin)
 admin.site.register(Requerimientos,RequerimientosAdmin)

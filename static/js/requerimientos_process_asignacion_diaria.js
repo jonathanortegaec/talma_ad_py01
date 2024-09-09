@@ -79,9 +79,9 @@ function alerta(msj, tipo_msj) {
     </div>
   `;
 
-  setTimeout(function () {
+  /*setTimeout(function () {
     divRespuesta.innerHTML = "";
-  }, 3000);
+  }, 3000);*/
 
   // Agregar el div al final del contenedor con clase "container"
   const container = document.querySelector("#respuesta");

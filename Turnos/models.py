@@ -10,7 +10,7 @@ class Turnos(AuditModelMixin,models.Model):
     inicio = models.DateTimeField(null=False,blank=False)
     fin = models.DateTimeField(null=False,blank=False)
     cargo = models.CharField(max_length=100,null=False,blank=False)
-    codigo = models.CharField(max_length=5,null=True)
+    codigo = models.CharField(max_length=100,null=True)
     def save(self, *args, **kwargs):
         self.id_turno = self.id_turno.upper()
         self.cargo = self.cargo.upper()

@@ -6,7 +6,8 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/admin/base.css'  %}" />
 {% endblock %}
 
-{% block usertools %}
-    <div><span class="dot success"></span> ÚLTIMA ASIGNACIÓN ACTUALIZADA</div>
+{% block footer %}
     {{ block.super }}
+    
+    <div id="estado"><span class="dot success"></span> {{ estado }}</div>
 {% endblock %}

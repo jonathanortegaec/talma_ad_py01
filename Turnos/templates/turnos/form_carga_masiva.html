@@ -2,13 +2,14 @@
 <!---->
 {% block title %}Carga masiva de Turnos{% endblock %}
 <!---->
-{% load static %} {% block customCSS %}
+{% load static %}
+{% block customCSS %}
 <link rel="stylesheet" href="{% static 'css/custom_file.css' %}" />
 <link rel="stylesheet" href="{% static 'css/loading.css' %}" />
 {% endblock %}
 <!---->
 
-{%block content %}
+{%block contentCustom %}
 <div class="contentLoading" style="display: none">
   <div class="loading-overlay">
     <span class="loader"></span>

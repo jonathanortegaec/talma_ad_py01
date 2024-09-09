@@ -21,3 +21,8 @@ html[data-theme="light"], :root  {
 .dot.success{
     background-color: green;
 }
+#estado{
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+}

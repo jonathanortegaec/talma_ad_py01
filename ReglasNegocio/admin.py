@@ -8,7 +8,7 @@ class ReglasRecursosInLine(admin.TabularInline):
 # Register your models here.
 class ReglasNegocioModelAdmin(admin.ModelAdmin):
     inlines = [ReglasRecursosInLine]
-    list_display = ['id_aerolinea','id_celula']
+    list_display = ['id_aerolinea','id_tipo_servicio','id_celula']
     def get_fields(self, request, obj=None):
         fields = super().get_fields(request, obj)
         fields.remove("created")

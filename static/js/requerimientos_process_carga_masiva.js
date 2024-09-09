@@ -25,10 +25,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (status_server == "success") {
         console.log(status_server, message);
 
-        setTimeout(function () {
+        //setTimeout(function () {
           myLoading(false);
           alerta(message, 1);
-        }, 3000);
+        //}, 3000);
       } else {
         alerta(message, 0);
       }
@@ -77,10 +77,9 @@ function alerta(msj, tipo_msj) {
       ${msj}
     </div>
   `;
-
   setTimeout(function () {
     divRespuesta.innerHTML = "";
-  }, 3000);
+  }, 5000);
 
   // Agregar el div al final del contenedor con clase "container"
   const container = document.querySelector("#respuesta");

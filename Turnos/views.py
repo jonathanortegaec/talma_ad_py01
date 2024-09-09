@@ -5,6 +5,7 @@ from django.http import HttpResponse, JsonResponse
 import sys
 import logging
 from . models import Turnos 
+from Configuracion.models import Configuracion
 
 
 def turnos_view_form_carga_masiva(request):
@@ -18,7 +19,10 @@ def turnos_cargar_archivo(request):
                 df = pd.read_csv(archivo_xlsx, header=0,delimiter=';')
 
                 for _, row in df.iterrows():
-                    											
+                    existe = Configuracion.objects.filter(nombre='TT_'+row['Cargo']).exists()
+                    if existe:
+                        config_eqv = Configuracion.objects.get(nombre='TT_'+row['Cargo'])
+                        row['Cargo'] = config_eqv.valor							
                     Id_turno = row['Id_turno']
                     Cedula = row['Cedula']
                     Inicio = dateutil.parser.parse(row['Inicio'])
