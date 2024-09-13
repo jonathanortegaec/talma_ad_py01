@@ -14,6 +14,8 @@ class Turnos(AuditModelMixin,models.Model):
     def save(self, *args, **kwargs):
         self.id_turno = self.id_turno.upper()
         self.cargo = self.cargo.upper()
+        if self.codigo == str:
+            self.codigo = self.codigo.upper()
         super(Turnos, self).save(*args, **kwargs)
     def __str__(self):
         return self.cedula

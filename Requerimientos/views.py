@@ -22,6 +22,7 @@ from django.utils import timezone
 import requests
 import zoneinfo
 import datetime
+from django.db.models.functions import Coalesce
 
 def requerimientos_view_form_carga_masiva(request):
     return render(request, 'requerimientos/form_carga_masiva.html')
@@ -88,14 +89,14 @@ def requerimientos_asignacion_diaria(request):
     config_hd = Configuracion.objects.get(nombre='horas_despues')
 
     recursos = TipoRecurso.objects.all()
-    reqshoy = Requerimientos.objects.filter(eta__year=year)
-    reqshoy = reqshoy.filter(eta__month=month)
-    reqshoy = reqshoy.filter(eta__range = ((now - pd.Timedelta(hours=int(config_ha.valor))),(now + pd.Timedelta(hours=int(config_hd.valor)))))
-    totalreqshoy=0
-    
-    for requerimiento in reqshoy:
-        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) or requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
-            totalreqshoy=totalreqshoy+1
+    reqshoy = Requerimientos.objects.annotate(fecha=Coalesce('eta', 'etd')).filter(fecha__year=year)
+    reqshoy = reqshoy.annotate(fecha=Coalesce('eta', 'etd')).filter(fecha__month=month)
+    reqshoy = reqshoy.annotate(fecha=Coalesce('eta', 'etd')).filter(fecha__range = ((now - pd.Timedelta(hours=int(config_ha.valor))),(now + pd.Timedelta(hours=int(config_hd.valor)))))
+    totalreqshoy=reqshoy.count()
+    #totalreqshoy=0
+    #for requerimiento in reqshoy:
+        #if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) or requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
+            #totalreqshoy=totalreqshoy+1
     #D = [[[0] * len(recursos)] * len(reqshoy)]
     D = []
     S = [ [ 0 for i in range(totalreqshoy) ] for j in range(totalreqshoy) ]
@@ -110,41 +111,65 @@ def requerimientos_asignacion_diaria(request):
     #date_format = "%d/%m/%Y %H:%M"
 
     for requerimiento in reqshoy:
-        rn = ReglasNegocio.objects.get(id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea,id_tipo_servicio_id=requerimiento.id_servicio)
-        sineta = requerimiento.eta == '' and (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor))))
+        if requerimiento.eta != '' and requerimiento.etd != '':
+            
+            if not (pd.notnull(requerimiento.eta) or pd.notna(requerimiento.eta)):
+                criterio_antes = requerimiento.etd
+                criterio_despues = requerimiento.etd
+                rn = ReglasNegocio.objects.get(criterio_antes='ETD',criterio_despues='ETD',id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea,id_tipo_servicio_id=requerimiento.id_servicio)
+            elif not (pd.notnull(requerimiento.etd) or pd.notna(requerimiento.etd)):
+                criterio_antes = requerimiento.eta
+                criterio_despues = requerimiento.eta
+                rn = ReglasNegocio.objects.get(criterio_antes='ETA',criterio_despues='ETA',id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea,id_tipo_servicio_id=requerimiento.id_servicio)
+            else:
+                criterio_antes = requerimiento.eta
+                criterio_despues = requerimiento.etd
+                rn = ReglasNegocio.objects.get(criterio_antes='ETA',criterio_despues='ETD',id_celula_id=requerimiento.id_celula,id_aerolinea_id=requerimiento.id_aerolinea,id_tipo_servicio_id=requerimiento.id_servicio)
 
 
-        if  (requerimiento.eta <= (now + pd.Timedelta(hours=int(config_hd.valor))) and requerimiento.eta >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
-            #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
-            #D = numpy.vstack([D, [[0] * len(recursos)]])
-            D.append([0]* len(recursos))
-            VP.append([0]* len(turnos))
-            for j,recurso in enumerate(recursos):
-                if rn.reglasrecursos_set.filter(tiporecurso_id=recurso.id).exists():
-                    D[i][j]=rn.reglasrecursos_set.get(tiporecurso_id=recurso.id).cantidad
-            k=0
-            for requerimientoB in reqshoy:
-                if requerimientoB.eta.year == year and requerimientoB.eta.month == month and requerimientoB.eta.day == day:
+            if  (criterio_antes <= (now + pd.Timedelta(hours=int(config_hd.valor))) and criterio_despues >= (now - pd.Timedelta(hours=int(config_ha.valor)))):  #verifico que sea el tiempo antes y tiempo despues
+                #requerimiento.eta.year == year and requerimiento.eta.month == month and requerimiento.eta.day == day:
+                #D = numpy.vstack([D, [[0] * len(recursos)]])
+                D.append([0]* len(recursos))
+                VP.append([0]* len(turnos))
+                for j,recurso in enumerate(recursos):
+                    if rn.reglasrecursos_set.filter(tiporecurso_id=recurso.id).exists():
+                        D[i][j]=rn.reglasrecursos_set.get(tiporecurso_id=recurso.id).cantidad
+                k=0
+                for requerimientoB in reqshoy:
                     if requerimientoB.id != requerimiento.id:
                         rnB = ReglasNegocio.objects.get(id_celula_id=requerimientoB.id_celula,id_aerolinea_id=requerimientoB.id_aerolinea)
-                        if( (requerimiento.eta - pd.Timedelta(minutes=rn.tiempo_antes))<= (requerimientoB.etd + pd.Timedelta(minutes=rnB.tiempo_despues))
-                            and (requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)) >= (requerimientoB.eta - pd.Timedelta(minutes=rnB.tiempo_antes))):
+                        if not (pd.notnull(requerimientoB.eta) or pd.notna(requerimientoB.eta)):
+                            criterio_antesB = requerimientoB.etd
+                            criterio_despuesB = requerimientoB.etd
+                            rnB = ReglasNegocio.objects.get(criterio_antes='ETD',criterio_despues='ETD',id_celula_id=requerimientoB.id_celula,id_aerolinea_id=requerimientoB.id_aerolinea,id_tipo_servicio_id=requerimientoB.id_servicio)
+                        elif not (pd.notnull(requerimientoB.etd) or pd.notna(requerimientoB.etd)):
+                            criterio_antesB = requerimientoB.eta
+                            criterio_despuesB = requerimientoB.eta
+                            rnB = ReglasNegocio.objects.get(criterio_antes='ETA',criterio_despues='ETA',id_celula_id=requerimientoB.id_celula,id_aerolinea_id=requerimientoB.id_aerolinea,id_tipo_servicio_id=requerimientoB.id_servicio)
+                        else:
+                            criterio_antesB = requerimientoB.eta
+                            criterio_despuesB = requerimientoB.etd
+                            rnB = ReglasNegocio.objects.get(criterio_antes='ETA',criterio_despues='ETD',id_celula_id=requerimientoB.id_celula,id_aerolinea_id=requerimientoB.id_aerolinea,id_tipo_servicio_id=requerimientoB.id_servicio)
+
+                        if( (criterio_antes - pd.Timedelta(minutes=rn.tiempo_antes))<= (criterio_antesB + pd.Timedelta(minutes=rnB.tiempo_despues))
+                            and (criterio_despues + pd.Timedelta(minutes=rn.tiempo_despues)) >= (criterio_despuesB - pd.Timedelta(minutes=rnB.tiempo_antes))):
                             S[i][k] = 1
                     k=k+1
-            #ahora VP
-            minimo = requerimiento.eta - pd.Timedelta(minutes=rn.tiempo_antes)
-            maximo = requerimiento.etd + pd.Timedelta(minutes=rn.tiempo_despues)
-            j=0
-            for turno in turnos:
-                #inicio_object = datetime.strptime(turno.inicio, date_format)
-                #inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
-                #fin_object = datetime.strptime(turno.fin, date_format)
-                #fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
-                if minimo >= turno.inicio and maximo <= turno.fin:
-                    VP[i][j] = 1
-                j=j+1
-            i=i+1
-    #ahora H
+                #ahora VP
+                minimo = criterio_antes - pd.Timedelta(minutes=rn.tiempo_antes)
+                maximo = criterio_despues + pd.Timedelta(minutes=rn.tiempo_despues)
+                j=0
+                for turno in turnos:
+                    #inicio_object = datetime.strptime(turno.inicio, date_format)
+                    #inicio_object = timezone.make_aware(inicio_object, timezone.get_current_timezone())
+                    #fin_object = datetime.strptime(turno.fin, date_format)
+                    #fin_object = timezone.make_aware(fin_object, timezone.get_current_timezone())
+                    if minimo >= turno.inicio and maximo <= turno.fin:
+                        VP[i][j] = 1
+                    j=j+1
+                i=i+1
+        #ahora H
     j=0
     for turno in turnos:
         # Verificar si la fecha está dentro del día actual
@@ -230,7 +255,7 @@ def guardaSol(X,reqshoy,turnos,recursos):
     #requerimientos #personas #cargo
     for i,requerimiento, *rest in enumerate(X):
         for j,persona, *rest in enumerate(requerimiento):
-            if(abs(persona)==1):
+            #if(abs(persona)==1):
                 for k,cargo, *rest in enumerate(persona):
                     if(abs(cargo)==1):
                         pantalla, creado = Pantalla.objects.update_or_create(
