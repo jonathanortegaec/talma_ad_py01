@@ -6,10 +6,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-h!+zvugc8ec44eq!ne2dwa^s0^$d5jb3qj$ptxf)763uvlibq6'
+SECRET_KEY = 'h!+zvugc8ec44eq!ne2dwa^s0^$d5jb3qj$ptxf)763uvlibq6'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -40,7 +40,7 @@ LOGGING = {
         'backupCount': 10,
     },
 }
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['localhost']
 
 
 # Application definition
@@ -162,7 +162,12 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-
+SECURE_HSTS_SECONDS = 31536000
+CSRF_COOKIE_SECURE = True
+SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+SECURE_SSL_REDIRECT = True
+SESSION_COOKIE_SECURE = True
+SECURE_HSTS_PRELOAD = True
 # Es la URL que podemos usar en nuestras plantillas para referenciar las imagenes.
 MEDIA_URL = '/media/'
 # Es la ruta absoluta del sistema donde se almacenará el archivo.
